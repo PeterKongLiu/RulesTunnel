@@ -24,8 +24,27 @@ namespace DemoApp
             rule.RuleName = "Test Rule";
             rule.SuccessEvent = "Count is within tolerance.";
             rule.ErrorMessage = "Over expected.";
-            rule.Expression = "count < 3";
+            rule.Expression = "1==1";
             rule.RuleExpressionType = RuleExpressionType.LambdaExpression;
+
+            rule.Operator = "Or";
+            rule.Rules = new List<Rule>() {
+                new Rule() {
+                    RuleName = "a",
+                    Expression = "sex == 0",
+                    RuleExpressionType = RuleExpressionType.LambdaExpression,
+                },
+                new Rule() {
+                    RuleName = "a",
+                    Expression = "sex == 1",
+                    RuleExpressionType = RuleExpressionType.LambdaExpression,
+                },
+                new Rule() {
+                    RuleName = "a",
+                    Expression = "sex == 2",
+                    RuleExpressionType = RuleExpressionType.LambdaExpression,
+                },
+            };
 
             rules.Add(rule);
 
@@ -36,7 +55,8 @@ namespace DemoApp
             var bre = new RulesEngine.RulesEngine(workflows.ToArray(), null);
 
             dynamic datas = new ExpandoObject();
-            datas.count = 1;
+            datas.count = 12;
+            datas.sex = 1;
             var inputs = new dynamic[]
               {
                     datas

@@ -27,8 +27,21 @@ namespace RulesEngine.ExpressionBuilders
         {
             try
             {
+                // 根节点无表达式配置但是有启用子节点的情况下
+                if ((rule.Expression == null || rule.Expression == "") && rule.Rules.Any(t => t.Enabled))
+                {
+                    return Helpers.ToResultTree(_reSettings, rule, new RuleResultTree {
+                        Rule = rule,
+                        Inputs = null,
+                        IsSuccess = true,
+                        SelfResult = null,
+                        ChildResults = null,
+                        ExceptionMessage = null
+                    }, null, (input) => true);
+                }
+
                 var ruleDelegate = _ruleExpressionParser.Compile<bool>(rule.Expression, ruleParams);
-                return Helpers.ToResultTree(_reSettings, rule, null, ruleDelegate);
+                return Helpers.ToResultTree(_reSettings, rule, null, null, ruleDelegate);
             }
             catch (Exception ex)
             {
@@ -52,7 +65,7 @@ namespace RulesEngine.ExpressionBuilders
 
                 bool func(object[] param) => false;
 
-                return Helpers.ToResultTree(_reSettings, rule, null,func, exceptionMessage);
+                return Helpers.ToResultTree(_reSettings, rule, null, null, func, exceptionMessage);
             }
         }
 

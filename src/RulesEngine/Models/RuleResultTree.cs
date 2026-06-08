@@ -37,7 +37,10 @@ namespace RulesEngine.Models
         /// The child result.
         /// </value>
         public IEnumerable<RuleResultTree> ChildResults { get; set; }
-
+        /// <summary>
+        /// Gets or sets the self result
+        /// </summary>
+        public RuleResultTree SelfResult { set; get; }
         /// <summary>
         /// Gets or sets the input object
         /// </summary>

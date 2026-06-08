@@ -15,7 +15,7 @@ namespace RulesEngine.HelperFunctions
     /// </summary>
     internal static class Helpers
     {
-        internal static RuleFunc<RuleResultTree> ToResultTree(ReSettings reSettings, Rule rule, IEnumerable<RuleResultTree> childRuleResults, Func<object[], bool> isSuccessFunc, string exceptionMessage = "")
+        internal static RuleFunc<RuleResultTree> ToResultTree(ReSettings reSettings, Rule rule, RuleResultTree selfResult, IEnumerable<RuleResultTree> childRuleResults, Func<object[], bool> isSuccessFunc, string exceptionMessage = "")
         {
             return (inputs) => {
                 var isSuccess = false;
@@ -29,7 +29,7 @@ namespace RulesEngine.HelperFunctions
                 catch (Exception ex)
                 {
                     finalMessage = GetExceptionMessage($"Error while executing rule : {rule?.RuleName} - {ex.Message}", reSettings);
-                    HandleRuleException(new RuleException(exceptionMessage,ex), rule, reSettings);
+                    HandleRuleException(new RuleException(exceptionMessage, ex), rule, reSettings);
                     isSuccess = false;
                 }
 
@@ -37,6 +37,7 @@ namespace RulesEngine.HelperFunctions
                     Rule = rule,
                     Inputs = inputsDict,
                     IsSuccess = isSuccess,
+                    SelfResult = selfResult,
                     ChildResults = childRuleResults,
                     ExceptionMessage = finalMessage
                 };
@@ -44,10 +45,10 @@ namespace RulesEngine.HelperFunctions
             };
         }
 
-        internal static RuleFunc<RuleResultTree> ToRuleExceptionResult(ReSettings reSettings, Rule rule,Exception ex)
+        internal static RuleFunc<RuleResultTree> ToRuleExceptionResult(ReSettings reSettings, Rule rule, Exception ex)
         {
             HandleRuleException(ex, rule, reSettings);
-            return ToResultTree(reSettings, rule, null, (args) => false, ex.Message);
+            return ToResultTree(reSettings, rule, null, null, (args) => false, ex.Message);
         }
 
         internal static void HandleRuleException(Exception ex, Rule rule, ReSettings reSettings)

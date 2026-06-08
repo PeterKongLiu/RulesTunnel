@@ -102,6 +102,25 @@ namespace RulesEngine
             return GetWrappedRuleFunc(rule, ruleFn, ruleParams, scopedParamList);
         }
 
+        /// <summary>
+        /// Gets the expression for rule.
+        /// </summary>
+        /// <param name="rule">The rule.</param>
+        /// <param name="typeParameterExpressions">The type parameter expressions.</param>
+        /// <param name="ruleInputExp">The rule input exp.</param>
+        /// <returns></returns>
+        private RuleFunc<RuleResultTree> GetDelegateForSelfRule(Rule rule, RuleParameter[] ruleParams)
+        {
+            var scopedParamList = GetRuleExpressionParameters(rule.RuleExpressionType, rule?.LocalParams, ruleParams);
+
+            var extendedRuleParams = ruleParams.Concat(scopedParamList.Select(c => new RuleParameter(c.ParameterExpression.Name, c.ParameterExpression.Type)))
+                                               .ToArray();
+
+            RuleFunc<RuleResultTree> ruleFn = BuildRuleFunc(rule, extendedRuleParams);
+
+            return GetWrappedRuleFunc(rule, ruleFn, ruleParams, scopedParamList);
+        }
+
         internal RuleExpressionParameter[] GetRuleExpressionParameters(RuleExpressionType ruleExpressionType,IEnumerable<ScopedParam> localParams, RuleParameter[] ruleParams)
         {
             if(!_reSettings.EnableScopedParams)
@@ -171,15 +190,28 @@ namespace RulesEngine
         private RuleFunc<RuleResultTree> BuildNestedRuleFunc(Rule parentRule, ExpressionType operation, RuleParameter[] ruleParams)
         {
             var ruleFuncList = new List<RuleFunc<RuleResultTree>>();
-            foreach (var r in parentRule.Rules.Where(c => c.Enabled))
-            {
-                ruleFuncList.Add(GetDelegateForRule(r, ruleParams));
-            }
+
+            //foreach (var r in parentRule.Rules.Where(c => c.Enabled))
+            //{
+            //    ruleFuncList.Add(GetDelegateForRule(r, ruleParams));
+            //}
 
             return (paramArray) => {
+                var selfRuleFunc = GetDelegateForSelfRule(parentRule, ruleParams);
+                var selfRuleResult = selfRuleFunc(paramArray);
+
+                if (selfRuleResult.IsSuccess)
+                {
+                    // 上级计算结果为True时，计算子集
+                    foreach (var r in parentRule.Rules.Where(c => c.Enabled))
+                    {
+                        ruleFuncList.Add(GetDelegateForRule(r, ruleParams));
+                    }
+                }
+
                 var (isSuccess, resultList) = ApplyOperation(paramArray, ruleFuncList, operation);
-                bool isSuccessFn(object[] p) => isSuccess;
-                var result = Helpers.ToResultTree(_reSettings, parentRule, resultList, isSuccessFn);
+                bool isSuccessFn(object[] p) => isSuccess && selfRuleResult.IsSuccess;
+                var result = Helpers.ToResultTree(_reSettings, parentRule, selfRuleResult, resultList, isSuccessFn);
                 return result(paramArray);
             };
         }
